@@ -8,4 +8,4 @@ Nothing is forked; it only moves widgets Bank Tags already drew (widget index = 
 Config: **Columns** — `0` auto-detect (default), or force 8–28.
 Layouts are a flat order, so they reflow when the column count changes.
 
-Build: `JAVA_HOME=~/.jdks/temurin-11.0.30 ./gradlew jar` / `./gradlew run`
+Build: `./gradlew jar` / `./gradlew run` (or `nix-shell --run "./gradlew run"` on NixOS)

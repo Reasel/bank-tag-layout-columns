@@ -4,18 +4,21 @@ import com.google.inject.Provides;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
-import net.runelite.api.InventoryID;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.plugins.banktags.BankTagsService;
 
 /**
@@ -29,9 +32,11 @@ import net.runelite.client.plugins.banktags.BankTagsService;
 	description = "Draw Bank Tags layouts across the wider bank from Bank Resizer. Needs Bank Tags enabled.",
 	tags = {"bank", "tags", "layout", "columns", "resizer"}
 )
+@PluginDependency(BankTagsPlugin.class)
 public class BankTagLayoutColumnsPlugin extends Plugin
 {
 	private static final int BANKMAIN_FINISHBUILDING = ScriptID.BANKMAIN_FINISHBUILDING;
+	private static final int ITEM_HEIGHT = 32;
 
 	@Inject
 	private Client client;
@@ -42,7 +47,7 @@ public class BankTagLayoutColumnsPlugin extends Plugin
 	@Inject
 	private BankTagLayoutColumnsConfig config;
 
-	@com.google.inject.Inject(optional = true)
+	@Inject
 	private BankTagsService bankTagsService;
 
 	@Provides
@@ -54,7 +59,20 @@ public class BankTagLayoutColumnsPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
-		// The game redraws the layout at 8 columns on the next bank build; ask for one now.
+		reopenActiveTag();
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event)
+	{
+		if ("banktaglayoutcolumns".equals(event.getGroup()))
+		{
+			reopenActiveTag();
+		}
+	}
+
+	private void reopenActiveTag()
+	{
 		clientThread.invokeLater(() ->
 		{
 			Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS);
@@ -117,12 +135,19 @@ public class BankTagLayoutColumnsPlugin extends Plugin
 		int padding = LayoutGrid.padding(width, columns);
 		int last = -1;
 		boolean moved = false;
-		// children past the bank size are the tag tab buttons, not layout slots
-		int count = Math.min(bank.size(), children.length);
-		for (int i = 0; i < count; i++)
+		// children past the item slots are tab dividers/headers (< 32px tall)
+		for (int i = 0; i < children.length; i++)
 		{
 			Widget c = children[i];
-			if (c == null || c.isSelfHidden())
+			if (c == null)
+			{
+				continue;
+			}
+			if (c.getOriginalHeight() < ITEM_HEIGHT)
+			{
+				break;
+			}
+			if (c.isSelfHidden())
 			{
 				continue;
 			}
