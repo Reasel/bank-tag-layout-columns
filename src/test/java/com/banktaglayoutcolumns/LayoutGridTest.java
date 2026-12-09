@@ -35,4 +35,15 @@ public class LayoutGridTest
 		assertEquals(36 + 8, LayoutGrid.scrollHeight(0, 28));
 		assertEquals(0, LayoutGrid.scrollHeight(-1, 28));
 	}
+
+	@Test
+	public void rightAlignedPositions()
+	{
+		assertEquals(51 + 20 * 48, LayoutGrid.rightAlignedX(0, 28, 12));
+		assertEquals(51 + 27 * 48, LayoutGrid.rightAlignedX(7, 28, 12));
+		assertEquals(51 + 20 * 48, LayoutGrid.rightAlignedX(8, 28, 12));
+		assertEquals(36, LayoutGrid.y(8, LayoutGrid.VANILLA_COLUMNS));
+		assertEquals(2 * 36 + 8, LayoutGrid.scrollHeight(15, LayoutGrid.VANILLA_COLUMNS));
+		assertEquals(51, LayoutGrid.rightAlignedX(0, 8, 12));
+	}
 }

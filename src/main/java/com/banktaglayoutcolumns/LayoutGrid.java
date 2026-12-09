@@ -44,6 +44,12 @@ final class LayoutGrid
 		return START_X + (index % columns) * (ITEM_WIDTH + padding);
 	}
 
+	static int rightAlignedX(int index, int columns, int padding)
+	{
+		int offset = Math.max(0, columns - VANILLA_COLUMNS);
+		return START_X + (offset + (index % VANILLA_COLUMNS)) * (ITEM_WIDTH + padding);
+	}
+
 	static int y(int index, int columns)
 	{
 		return (index / columns) * ROW_PITCH;

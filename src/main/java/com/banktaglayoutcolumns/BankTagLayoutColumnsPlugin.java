@@ -28,15 +28,16 @@ import net.runelite.client.plugins.banktags.BankTagsService;
  */
 @Slf4j
 @PluginDescriptor(
-	name = "Bank Tag Layout Columns",
-	description = "Draw Bank Tags layouts across the wider bank from Bank Resizer. Needs Bank Tags enabled.",
-	tags = {"bank", "tags", "layout", "columns", "resizer"}
+	name = "Big Bank Tag Layouts",
+	description = "Draw Bank Tags layouts across the wider bank from Bank Resizer, and keep Inventory Setups layouts on the right. Needs Bank Tags enabled.",
+	tags = {"bank", "tags", "layout", "columns", "resizer", "inventory", "setups"}
 )
 @PluginDependency(BankTagsPlugin.class)
 public class BankTagLayoutColumnsPlugin extends Plugin
 {
 	private static final int BANKMAIN_FINISHBUILDING = ScriptID.BANKMAIN_FINISHBUILDING;
 	private static final int ITEM_HEIGHT = 32;
+	private static final String INVENTORY_SETUPS_TAG_PREFIX = "_invsetup_";
 
 	@Inject
 	private Client client;
@@ -71,6 +72,11 @@ public class BankTagLayoutColumnsPlugin extends Plugin
 		}
 	}
 
+	private static boolean isInventorySetupTag(String tag)
+	{
+		return tag != null && tag.startsWith(INVENTORY_SETUPS_TAG_PREFIX);
+	}
+
 	private void reopenActiveTag()
 	{
 		clientThread.invokeLater(() ->
@@ -81,7 +87,12 @@ public class BankTagLayoutColumnsPlugin extends Plugin
 				String tag = bankTagsService.getActiveTag();
 				if (tag != null)
 				{
-					bankTagsService.openBankTag(tag, BankTagsService.OPTION_ALLOW_MODIFICATIONS);
+					int options = BankTagsService.OPTION_ALLOW_MODIFICATIONS;
+					if (isInventorySetupTag(tag))
+					{
+						options |= BankTagsService.OPTION_HIDE_TAG_NAME;
+					}
+					bankTagsService.openBankTag(tag, options);
 				}
 			}
 		});
@@ -132,6 +143,7 @@ public class BankTagLayoutColumnsPlugin extends Plugin
 			return;
 		}
 
+		boolean rightAlign = config.rightAlignInventorySetups() && isInventorySetupTag(bankTagsService.getActiveTag());
 		int padding = LayoutGrid.padding(width, columns);
 		int last = -1;
 		boolean moved = false;
@@ -157,8 +169,8 @@ public class BankTagLayoutColumnsPlugin extends Plugin
 				last = i;
 			}
 
-			int x = LayoutGrid.x(i, columns, padding);
-			int y = LayoutGrid.y(i, columns);
+			int x = rightAlign ? LayoutGrid.rightAlignedX(i, columns, padding) : LayoutGrid.x(i, columns, padding);
+			int y = LayoutGrid.y(i, rightAlign ? LayoutGrid.VANILLA_COLUMNS : columns);
 			if (c.getOriginalX() != x || c.getOriginalY() != y)
 			{
 				c.setOriginalX(x);
@@ -170,7 +182,7 @@ public class BankTagLayoutColumnsPlugin extends Plugin
 
 		if (moved)
 		{
-			int scrollHeight = LayoutGrid.scrollHeight(last, columns);
+			int scrollHeight = LayoutGrid.scrollHeight(last, rightAlign ? LayoutGrid.VANILLA_COLUMNS : columns);
 			items.setScrollHeight(scrollHeight);
 			items.revalidateScroll();
 			clientThread.invokeLater(() -> rebuildScrollbar(scrollHeight));

@@ -21,4 +21,15 @@ public interface BankTagLayoutColumnsConfig extends Config
 	{
 		return 0;
 	}
+
+	@ConfigItem(
+		keyName = "rightAlignInventorySetups",
+		name = "Right-align Inventory Setups",
+		description = "Keep Inventory Setups layouts 8 columns wide on the right side of the bank instead of reflowing across all columns.",
+		position = 1
+	)
+	default boolean rightAlignInventorySetups()
+	{
+		return true;
+	}
 }
